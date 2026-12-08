@@ -63,6 +63,7 @@ class Bundle:
     explainer: object = None
     demo_model: object = None
     load_error: str = ""
+    model_name: str = ""
 
 
 @dataclass
@@ -145,7 +146,8 @@ def load_bundle() -> Bundle:
         if type(model).__name__ in TREE_MODELS:
             explainer = shap.TreeExplainer(model)
         return Bundle(mode="model", classes=classes, dropout_index=classes.index("Dropout"),
-                      pipeline=pipeline, explainer=explainer)
+                      pipeline=pipeline, explainer=explainer,
+                      model_name=type(model).__name__)
     except Exception as exc:  # show the error in the UI instead of crashing the app
         return _build_demo_bundle(error=f"Could not load the model: {exc}. Running in demo mode.")
 
@@ -206,3 +208,9 @@ def predict(bundle, values):
     if bundle.mode == "model":
         return _predict_model(bundle, values)
     return _predict_demo(bundle, values)
+
+LOG_ODDS_MODELS = {"XGBClassifier"}
+
+def uses_log_odds(bundle):
+    """XGBoost SHAP values are in log-odds; tree ensembles like Random Forest are in probability units."""
+    return bundle.model_name in LOG_ODDS_MODELS

@@ -4,7 +4,7 @@ import streamlit as st
 import explainer as ex
 import inference as inf
 
-st.set_page_config(page_title="Student Dropout Risk", page_icon="🎓", layout="wide")
+st.set_page_config(page_title="Dropout Risk Predictor", page_icon="🎓", layout="wide")
 
 
 @st.cache_resource(show_spinner="Loading model...")
@@ -53,9 +53,14 @@ with st.sidebar:
 # ---------- Main area: result ----------
 values = {k: st.session_state[k] for k in inf.UI_KEYS}
 
-st.title("Student Dropout Risk Prediction")
-st.caption("The model predicts dropout risk from academic performance, tuition status and personal data. "
-           "Below the prediction, a SHAP explanation shows which factors affected the result.")
+st.title("Student Dropout Risk Predictor")
+st.caption(
+    "A tree-based model trained on the UCI Predict Students' Dropout and Academic Success dataset "
+    "(4,424 students). It estimates the probability that a student drops out, using academic results "
+    "after one or two semesters, tuition status, scholarship and personal data. "
+    "The SHAP chart shows which factors drove the prediction. "
+    "This is a student project, not a tool for decisions about individual students."
+)
 
 if bundle.mode == "demo":
     st.warning("Demo mode: the prediction comes from a placeholder model. When dropout_model.joblib "
@@ -90,14 +95,16 @@ st.dataframe(
         format="percent", min_value=0.0, max_value=1.0)},
 )
 
+units = "log-odds units" if inf.uses_log_odds(bundle) else "probability units"
+
 st.subheader("Why this prediction")
 if pred.shap_values is None:
     st.info("A SHAP explanation is not available for this model type.")
 else:
     fig = ex.waterfall_figure(pred.shap_values, pred.base_value, pred.feature_values, pred.feature_names)
     st.pyplot(fig, clear_figure=True)
-    st.caption("Red bars increase the dropout probability, blue bars decrease it. "
-               "Values are in probability units, from the average prediction to the final one.")
+    st.caption(f"Red bars increase the dropout risk, blue bars decrease it. Values are in {units}, "
+               "from the average prediction to this student's prediction.")
 
 with st.expander("Entered data"):
     st.dataframe(pd.DataFrame(list(values.items()), columns=["Field", "Value"]), hide_index=True)
