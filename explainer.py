@@ -83,8 +83,6 @@ def class_base(expected_value, class_index):
     ev = np.atleast_1d(np.asarray(expected_value, dtype=float))
     return float(ev[class_index]) if ev.size > 1 else float(ev[0])
 
-SHAP_XLIM = (-3.0, 3.0)
-
 def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_display=10):
     """Waterfall chart drawn with plain matplotlib (fixed scale, fixed font sizes, fixed margins)."""
     plt.close("all")
@@ -109,7 +107,12 @@ def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_di
             ax.text(max(cum, cum + v), y, f"  {v:+.3f}", va="center", fontsize=12)
             cum += v
 
-        ax.set_xlim(*SHAP_XLIM)
+        path = [float(base_value)]
+        for v in contribs:
+            path.append(path[-1] + v)
+        x_min = min(-3.0, min(path) - 0.5, 0.0 - 0.5)
+        x_max = max(3.0, max(path) + 1.5)  # +1.5 оставляет место для подписей справа
+        ax.set_xlim(x_min, x_max)
         ax.set_yticks(range(len(names)))
         ax.set_yticklabels(names, fontsize=12)
         ax.invert_yaxis()
