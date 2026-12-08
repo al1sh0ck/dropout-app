@@ -84,16 +84,35 @@ def class_base(expected_value, class_index):
 
 
 def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_display=10):
+    """Waterfall chart drawn with plain matplotlib (no shap.plots.waterfall, which fails on this stack)."""
     plt.close("all")
-    explanation = shap.Explanation(
-        values=np.asarray(shap_row, dtype=float),
-        base_values=base_value,
-        data=np.asarray(feature_values, dtype=float),
-        feature_names=feature_names,
-    )
-    shap.plots.waterfall(explanation, max_display=max_display, show=False)
-    fig = plt.gcf()
-    fig.set_size_inches(9, 5.5)
+    values = np.asarray(shap_row, dtype=float)
+    order = np.argsort(-np.abs(values))[:max_display]
+    rest = float(values.sum() - values[order].sum())
+
+    names = [str(feature_names[i]) for i in order]
+    contribs = [float(values[i]) for i in order]
+    if abs(rest) > 1e-9:
+        names.append(f"{len(values) - len(order)} other features")
+        contribs.append(rest)
+
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    cum = float(base_value)
+    for y, (name, v) in enumerate(zip(names, contribs)):
+        left = cum if v >= 0 else cum + v
+        color = "#d62728" if v > 0 else "#1f77b4"  # red = raises dropout risk, blue = lowers it
+        ax.barh(y, abs(v), left=left, color=color)
+        ax.text(max(cum, cum + v) + 0.005, y, f"{v:+.3f}", va="center", fontsize=9)
+        cum += v
+
+    ax.set_yticks(range(len(names)))
+    ax.set_yticklabels(names)
+    ax.invert_yaxis()
+    ax.axvline(float(base_value), color="grey", linestyle="--", linewidth=0.8)
+    ax.axvline(cum, color="black", linewidth=0.8)
+    ax.set_xlabel("contribution to dropout prediction")
+    ax.set_title(f"Base value {float(base_value):.3f} -> prediction {cum:.3f}", fontsize=10)
+    fig.subplots_adjust(left=0.42, right=0.95, top=0.9, bottom=0.12)
     return fig
 
 
