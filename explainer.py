@@ -98,27 +98,27 @@ def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_di
         names.append(f"{len(values) - len(order)} other features")
         contribs.append(rest)
 
-    with plt.rc_context({"text.parse_math": False, "font.size": 9}):
-        fig, ax = plt.subplots(figsize=(8, 4.8), dpi=100)
+    with plt.rc_context({"text.parse_math": False, "font.size": 12}):
+        fig, ax = plt.subplots(figsize=(7.5, 5.2), dpi=100)
 
         cum = float(base_value)
         for y, (name, v) in enumerate(zip(names, contribs)):
             left = cum if v >= 0 else cum + v
             color = "#d62728" if v > 0 else "#1f77b4"  # red = raises dropout risk, blue = lowers it
             ax.barh(y, abs(v), left=left, color=color, height=0.6)
-            ax.text(max(cum, cum + v), y, f"  {v:+.3f}", va="center", fontsize=9)
+            ax.text(max(cum, cum + v), y, f"  {v:+.3f}", va="center", fontsize=12)
             cum += v
 
         ax.set_xlim(*SHAP_XLIM)
         ax.set_yticks(range(len(names)))
-        ax.set_yticklabels(names, fontsize=9)
+        ax.set_yticklabels(names, fontsize=12)
         ax.invert_yaxis()
         ax.axvline(float(base_value), color="grey", linestyle="--", linewidth=0.8)
         ax.axvline(cum, color="black", linewidth=0.8)
-        ax.set_xlabel("contribution to dropout prediction (log-odds)", fontsize=9)
-        ax.set_title(f"Base value {float(base_value):.3f} -> prediction {cum:.3f}", fontsize=10)
+        ax.set_xlabel("contribution to dropout prediction (log-odds)", fontsize=12)
+        ax.set_title(f"Base value {float(base_value):.3f} -> prediction {cum:.3f}", fontsize=13)
 
-        fig.subplots_adjust(left=0.40, right=0.96, top=0.88, bottom=0.14)
+        fig.subplots_adjust(left=0.45, right=0.96, top=0.90, bottom=0.14)
     return fig
 
 
