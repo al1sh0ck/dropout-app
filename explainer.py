@@ -82,9 +82,10 @@ def class_base(expected_value, class_index):
     ev = np.atleast_1d(np.asarray(expected_value, dtype=float))
     return float(ev[class_index]) if ev.size > 1 else float(ev[0])
 
+SHAP_XLIM = (-3.0, 3.0)
 
 def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_display=10):
-    """Waterfall chart drawn with plain matplotlib (no shap.plots.waterfall, which fails on this stack)."""
+    """Waterfall chart drawn with plain matplotlib (fixed scale, fixed font sizes, fixed margins)."""
     plt.close("all")
     values = np.asarray(shap_row, dtype=float)
     order = np.argsort(-np.abs(values))[:max_display]
@@ -96,34 +97,27 @@ def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_di
         names.append(f"{len(values) - len(order)} other features")
         contribs.append(rest)
 
-    fig, ax = plt.subplots(figsize=(9, 5.5))
+    with plt.rc_context({"text.parse_math": False, "font.size": 9}):
+        fig, ax = plt.subplots(figsize=(8, 4.8), dpi=100)
 
-    path = [float(base_value)]
-    for v in contribs:
-        path.append(path[-1] + v)
-    lo, hi = min(path), max(path)
-    span = max(hi - lo, 1.0)
-    center = (lo + hi) / 2
-    pad = 0.15 * span
-    ax.set_xlim(center - span / 2 - pad, center + span / 2 + pad)
+        cum = float(base_value)
+        for y, (name, v) in enumerate(zip(names, contribs)):
+            left = cum if v >= 0 else cum + v
+            color = "#d62728" if v > 0 else "#1f77b4"  # red = raises dropout risk, blue = lowers it
+            ax.barh(y, abs(v), left=left, color=color, height=0.6)
+            ax.text(max(cum, cum + v), y, f"  {v:+.3f}", va="center", fontsize=9)
+            cum += v
 
-    cum = float(base_value)
-    for y, (name, v) in enumerate(zip(names, contribs)):
-        left = cum if v >= 0 else cum + v
-        color = "#d62728" if v > 0 else "#1f77b4"  # red = raises dropout risk, blue = lowers it
-        ax.barh(y, abs(v), left=left, color=color, height=0.6)
-        ax.text(max(cum, cum + v), y, f"  {v:+.3f}", va="center", fontsize=9)
-        cum += v
+        ax.set_xlim(*SHAP_XLIM)
+        ax.set_yticks(range(len(names)))
+        ax.set_yticklabels(names, fontsize=9)
+        ax.invert_yaxis()
+        ax.axvline(float(base_value), color="grey", linestyle="--", linewidth=0.8)
+        ax.axvline(cum, color="black", linewidth=0.8)
+        ax.set_xlabel("contribution to dropout prediction (log-odds)", fontsize=9)
+        ax.set_title(f"Base value {float(base_value):.3f} -> prediction {cum:.3f}", fontsize=10)
 
-    ax.set_yticks(range(len(names)))
-    ax.set_yticklabels(names)
-    ax.invert_yaxis()
-    ax.axvline(float(base_value), color="grey", linestyle="--", linewidth=0.8)
-    ax.axvline(cum, color="black", linewidth=0.8)
-    ax.set_xlabel("contribution to dropout prediction")
-    ax.set_title(f"Base value {float(base_value):.3f} -> prediction {cum:.3f}", fontsize=10)
-
-    fig.subplots_adjust(left=0.42, right=0.95, top=0.9, bottom=0.12)
+        fig.subplots_adjust(left=0.40, right=0.96, top=0.88, bottom=0.14)
     return fig
 
 
