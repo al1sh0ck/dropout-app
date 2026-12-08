@@ -102,7 +102,7 @@ if pred.shap_values is None:
     st.info("A SHAP explanation is not available for this model type.")
 else:
     fig = ex.waterfall_figure(pred.shap_values, pred.base_value, pred.feature_values, pred.feature_names)
-    st.pyplot(fig, clear_figure=True)
+    st.image(ex.figure_png(fig), width=720)
     st.caption(f"Red bars increase the dropout risk, blue bars decrease it. Values are in {units}, "
                "from the average prediction to this student's prediction.")
 

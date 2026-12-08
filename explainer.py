@@ -4,6 +4,7 @@ import re
 import matplotlib.pyplot as plt
 import numpy as np
 import shap
+import io
 
 plt.rcParams["text.parse_math"] = False
 
@@ -132,3 +133,12 @@ def summary_text(shap_row, feature_names, n=3):
     if down:
         parts.append("Lower the risk: " + ", ".join(down) + ".")
     return " ".join(parts) or "No single factor noticeably affected the prediction."
+
+
+def figure_png(fig, dpi=100):
+    """Turns the figure into a PNG of fixed pixel size, so Streamlit does not rescale it."""
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=dpi)
+    plt.close(fig)
+    buf.seek(0)
+    return buf
