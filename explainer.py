@@ -97,12 +97,22 @@ def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_di
         contribs.append(rest)
 
     fig, ax = plt.subplots(figsize=(9, 5.5))
+
+    path = [float(base_value)]
+    for v in contribs:
+        path.append(path[-1] + v)
+    lo, hi = min(path), max(path)
+    span = max(hi - lo, 1.0)
+    center = (lo + hi) / 2
+    pad = 0.15 * span
+    ax.set_xlim(center - span / 2 - pad, center + span / 2 + pad)
+
     cum = float(base_value)
     for y, (name, v) in enumerate(zip(names, contribs)):
         left = cum if v >= 0 else cum + v
         color = "#d62728" if v > 0 else "#1f77b4"  # red = raises dropout risk, blue = lowers it
-        ax.barh(y, abs(v), left=left, color=color)
-        ax.text(max(cum, cum + v) + 0.005, y, f"{v:+.3f}", va="center", fontsize=9)
+        ax.barh(y, abs(v), left=left, color=color, height=0.6)
+        ax.text(max(cum, cum + v), y, f"  {v:+.3f}", va="center", fontsize=9)
         cum += v
 
     ax.set_yticks(range(len(names)))
@@ -112,6 +122,7 @@ def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_di
     ax.axvline(cum, color="black", linewidth=0.8)
     ax.set_xlabel("contribution to dropout prediction")
     ax.set_title(f"Base value {float(base_value):.3f} -> prediction {cum:.3f}", fontsize=10)
+
     fig.subplots_adjust(left=0.42, right=0.95, top=0.9, bottom=0.12)
     return fig
 
