@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import shap
 
+plt.rcParams["text.parse_math"] = False
+
 FRIENDLY = {
     "sem1_approval_rate": "share of passed courses, semester 1",
     "sem2_approval_rate": "share of passed courses, semester 2",
@@ -92,7 +94,6 @@ def waterfall_figure(shap_row, base_value, feature_values, feature_names, max_di
     shap.plots.waterfall(explanation, max_display=max_display, show=False)
     fig = plt.gcf()
     fig.set_size_inches(9, 5.5)
-    fig.tight_layout()
     return fig
 
 
